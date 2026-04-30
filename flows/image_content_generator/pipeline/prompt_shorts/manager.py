@@ -11,7 +11,7 @@ from flows.image_content_generator.pipeline.prompt_shorts.finances import (
 )
 from flows.image_content_generator.pipeline.prompt_shorts.finances.models import FinancesHandler
 from tools.common.messenger import Messenger
-from tools.text_generation.gemini import GeminiTextGenerator
+from tools.text_generation.groq_gen import GroqTextGenerator
 
 
 class PromptManagerShorts(BasePromptManager):
@@ -25,7 +25,7 @@ class PromptManagerShorts(BasePromptManager):
     ]
 
     def generate_full_story(
-        self, content_gen: GeminiTextGenerator
+        self, content_gen: GroqTextGenerator
     ) -> Tuple[BaseIdea, VideoScript, str]:
         """
         Executes the generation loop in 3 steps:

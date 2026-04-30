@@ -33,14 +33,13 @@ class WhisperTool(BaseModelTool):
         json_path = audio_path.with_name(audio_path.name + ".json")
         if not json_path.exists():
             # -ojf: output json full (tokens with timestamps)
-            cmd_args = [
-                "whisper-cli",
-                "-m", self.DEFAULT_MODEL,
-                "-l", "es",
-                "-ojf",
-                "-f", str(audio_path)
-            ]
-            cmd = " ".join(shlex.quote(arg) for arg in cmd_args)
+            cmd = (
+                f'"{Path("bin/whisper-cli.exe").absolute()}" '
+                f'-m "{self.DEFAULT_MODEL}" '
+                f'-l es '
+                f'-ojf '
+                f'-f "{audio_path}"'
+            )
             self._run(cmd)
 
         with open(json_path, 'r', encoding='utf-8') as f:

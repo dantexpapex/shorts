@@ -14,8 +14,8 @@ from tools.audio_generation.gemini import GeminiAudioGenerator
 from tools.common.base_model import BaseModelTool
 from tools.common.messenger import Messenger
 from tools.image_generation.gemini import GeminiImageGenerator
-from tools.image_generation.midjourney import ImageTask
-from tools.text_generation.gemini import GeminiTextGenerator
+from tools.video_generation.hyperframes_tool import HyperframesTool
+from tools.text_generation.groq_gen import GroqTextGenerator
 from tools.utils.text import slugify
 from tools.utils.time import retry
 from tools.video_editing.ffmpeg import FFmpegTool
@@ -34,10 +34,11 @@ class Pipeline(BaseModelTool):
     resource_base: Path
     orientation: VideoOrientation
 
-    _text_gen: Optional[GeminiTextGenerator] = PrivateAttr(default=None)
+    _text_gen: Optional[GroqTextGenerator] = PrivateAttr(default=None)
     _image_gen: Optional[GeminiImageGenerator] = PrivateAttr(default=None)
     _audio_gen: Optional[GeminiAudioGenerator] = PrivateAttr(default=None)
     _ffmpeg: Optional[FFmpegTool] = PrivateAttr(default=None)
+    _hyperframes: Optional[HyperframesTool] = PrivateAttr(default=None)
     _whisper: Optional[WhisperTool] = PrivateAttr(default=None)
     _prompt_manager: Optional[PromptManager] = PrivateAttr(default=None)
     _audio_tool: Optional[AudioTool] = PrivateAttr(default=None)
@@ -83,9 +84,9 @@ class Pipeline(BaseModelTool):
         return self._store
 
     @property
-    def text_gen(self) -> GeminiTextGenerator:
+    def text_gen(self) -> GroqTextGenerator:
         if self._text_gen is None:
-            self._text_gen = GeminiTextGenerator()
+            self._text_gen = GroqTextGenerator()
         return self._text_gen
 
     @property
@@ -111,6 +112,16 @@ class Pipeline(BaseModelTool):
         if self._ffmpeg is None:
             self._ffmpeg = FFmpegTool()
         return self._ffmpeg
+
+    @property
+    def hyperframes(self) -> HyperframesTool:
+        if self._hyperframes is None:
+            hf_dir = self.out_base.parent / "scenes_renderer"
+            self._hyperframes = HyperframesTool(
+                project_dir=hf_dir,
+                ffmpeg=self.ffmpeg
+            )
+        return self._hyperframes
 
     @property
     def whisper(self) -> WhisperTool:
@@ -231,41 +242,16 @@ class Pipeline(BaseModelTool):
 
     def step2_generate_images(self):
         """
-        Generate Images: Produces photorealistic visuals for each scene.
-        1. Retrieves the SCRIPT_GENERATED idea.
-        2. Loads script.json for scene data.
-        3. Generates Images
-        4. Updates state.
+        Generate Images: Skipped in favor of Hyperframes code-driven visuals.
         """
-        # 1. Retrieves SCRIPT_GENERATED idea.
         idea_obj = self.store.get_first_by_state(State.SCRIPT_GENERATED)
         if not idea_obj:
             Messenger.error("No script ready for images generation.")
             return
 
-        Messenger.info("\n--- Generating images for the script ---")
+        Messenger.info("\n--- Hyperframes: Visuals defined by code ---")
+        Messenger.info("Skipping AI image generation. Visuals will be rendered in Step 4 via HTML/CSS.")
 
-        # 2. Loads script.json for scene data.
-        script_data = self.load_json(idea_obj.id, self.SCRIPT_JSON, VideoScript)
-
-        # 3. Identifies missing scenes and builds tasks
-        all_tasks: List[ImageTask] = []
-        for i, scene in enumerate(script_data.scenes):
-            out_path = self.get_idea_asset_path(
-                idea_obj.id, self.IMAGES_DIR, self.SCENE_IMAGE_PATTERN.format(i + 1)
-            )
-            if out_path.exists():
-                Messenger.info(f"Skipping Scene {i+1} image: File already exists.")
-                continue
-
-            all_tasks.append(
-                ImageTask(prompt=scene.image_prompt.formatted_prompt, output_path=out_path)
-            )
-
-        # 4. Process all tasks (batching handled internally by the generator)
-        self.image_gen.generate_images(tasks=all_tasks)
-
-        # 5. Updates state
         idea_obj.state = State.IMAGES_GENERATED
         self.store.save(idea_obj)
         Messenger.success(f"Step 2 ready: {State.IMAGES_GENERATED} finalized.\n")
@@ -400,10 +386,10 @@ class Pipeline(BaseModelTool):
 
         # 3. Merges assets into scene clips.
         scene_videos: List[Path] = []
-        for i in range(len(script_data.scenes)):
-            image_path = self.get_idea_asset_path(
-                idea_obj.id, self.IMAGES_DIR, self.SCENE_IMAGE_PATTERN.format(i + 1)
-            )
+        width = 1080 if self.orientation == VideoOrientation.SHORT else 1920
+        height = 1920 if self.orientation == VideoOrientation.SHORT else 1080
+
+        for i, scene in enumerate(script_data.scenes):
             audio_path = self.get_idea_asset_path(
                 idea_obj.id, self.AUDIOS_DIR, self.SCENE_AUDIO_PATTERN.format(i + 1)
             )
@@ -411,8 +397,15 @@ class Pipeline(BaseModelTool):
                 idea_obj.id, self.VIDEOS_DIR, self.SCENE_VIDEO_PATTERN.format(i + 1)
             )
 
-            Messenger.info(f"Stitching Scene {i+1} with 3-part dynamic effect...")
-            self.ffmpeg.create_composite_scene_video(image_path, audio_path, video_path)
+            Messenger.info(f"Rendering Scene {i+1} via Hyperframes HTML/CSS...")
+            text_snippet = scene.narration
+            self.hyperframes.create_scene_video(
+                text=text_snippet,
+                audio_path=audio_path,
+                video_path=video_path,
+                width=width,
+                height=height
+            )
             scene_videos.append(video_path)
 
         # 4. Final video concatenation.

@@ -9,7 +9,7 @@ from flows.image_content_generator.pipeline.prompt_base.models import (
 )
 from flows.image_content_generator.pipeline.prompt_longs.finances.models import FinancesHandlerLong
 from tools.common.messenger import Messenger
-from tools.text_generation.gemini import GeminiTextGenerator
+from tools.text_generation.groq_gen import GroqTextGenerator
 
 
 class PromptManagerLongs(BasePromptManager):
@@ -20,7 +20,7 @@ class PromptManagerLongs(BasePromptManager):
     ]
 
     def generate_full_story(
-        self, text_gen: GeminiTextGenerator
+        self, text_gen: GroqTextGenerator
     ) -> Tuple[BaseIdea, VideoScript, str]:
         """
         Executes the generation loop in 3 steps:

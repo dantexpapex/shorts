@@ -49,7 +49,7 @@ class GeminiAudioGenerator(GeminiBase):
                     pcm_chunks.append(part.inline_data.data)
 
         if not pcm_chunks:
-            raise RuntimeError("❌ No se encontró audio en la respuesta de Gemini")
+            raise RuntimeError("No se encontro audio en la respuesta de Gemini")
 
         combined_pcm = b"".join(pcm_chunks)
         self._write_wav(audio_path, combined_pcm)

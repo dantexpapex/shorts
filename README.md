@@ -40,10 +40,11 @@ This will run all 7 steps sequentially (Script -> Images -> Audio -> Video -> Su
 ### 🛠️ Tech Stack
 - **Language**: Python 3.11+
 - **Dependency Management**: [Poetry](https://python-poetry.org/)
-- **AI Engine**: [Google Gemini](https://ai.google.dev/) — text, image & audio generation
+- **Text Engine**: [Groq](https://groq.com/) — ultra-fast LLaMA 3.3 for script generation
+- **Audio Engine**: [Google Gemini](https://ai.google.dev/) — high-quality TTS narration
+- **Video Engine**: [Hyperframes](https://hyperframes.heygen.com/) — code-driven dynamic HTML/CSS to video rendering
 - **Transcription**: [Whisper.cpp](https://github.com/ggerganov/whisper.cpp) — local, fast, offline
-- **Video Core**: [FFmpeg](https://ffmpeg.org/)
-- **Data Layer**: CSV-based lifecycle tracking
+- **Post-Processing**: [FFmpeg](https://ffmpeg.org/) — muxing, subtitles, and music
 
 ---
 
@@ -56,11 +57,11 @@ The framework uses modular, resumable steps to ensure stability and state persis
 
 | Step | Method | Description |
 |------|--------|-------------|
-| 1 | `step1_generate_story` | Generates idea + full script via Gemini |
-| 2 | `step2_generate_images` | Generates one image per scene via Gemini Imagen |
-| 3 | `step3_generate_audios` | Batched TTS narration + Whisper alignment |
-| 4 | `step4_generate_videos` | Stitches image + audio into scene clips via FFmpeg |
-| 5 | `step5_generate_subtitles` | Adds SRT subtitles to the raw video |
+| 1 | `step1_generate_story` | Generates idea + full script via Groq (LLaMA 3.3) |
+| 2 | `step2_generate_images` | (Skipped) Prepares state for code-driven visuals |
+| 3 | `step3_generate_audios` | Batched TTS narration (Gemini) + Whisper alignment |
+| 4 | `step4_generate_videos` | Renders dynamic HTML/CSS clips via Hyperframes |
+| 5 | `step5_generate_subtitles` | Adds SRT subtitles to the raw video via FFmpeg |
 | 6 | `step6_add_background_music` | Mixes a random background track at low volume |
 | 7 | `step7_rename_final_video` | Renames output to the idea's slugified title |
 
@@ -75,10 +76,11 @@ Shared, reusable atomic components that handle all infrastructure tasks:
 
 | Tool | Description |
 |------|-------------|
-| `text_generation/gemini.py` | Gemini-driven text/JSON generation (scripts, ideas, alignment) |
-| `image_generation/gemini.py` | Gemini Imagen batch generator with `txt2img` and `img2img` modes |
+| `text_generation/groq_gen.py` | Groq-driven text/JSON generation (ultra-fast LLaMA) |
+| `text_generation/gemini.py` | (Legacy) Gemini-driven text/JSON generation |
 | `audio_generation/gemini.py` | Gemini TTS engine — configurable voice, outputs WAV |
-| `video_editing/ffmpeg.py` | FFmpeg wrappers for stitching, transitions, subtitles, and music |
+| `video_generation/hyperframes_tool.py`| Hyperframes wrapper for HTML/CSS-to-video rendering |
+| `video_editing/ffmpeg.py` | FFmpeg wrappers for muxing, transitions, subtitles, and music |
 | `video_editing/whisper.py` | Whisper.cpp wrappers for transcription and SRT generation |
 | `common/` | Messenger, retry logic, base models, and shared utilities |
 

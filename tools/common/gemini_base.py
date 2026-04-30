@@ -31,7 +31,7 @@ class GeminiBase(BaseModelTool):
         super().__init__(**kwargs)
         api_key = os.getenv("GEMINI_API_KEY")
         if not api_key:
-            raise RuntimeError("❌ GEMINI_API_KEY is not defined in the environment")
+            raise RuntimeError("GEMINI_API_KEY is not defined in the environment")
         self._client = Client(api_key=api_key)
 
     @retry(
@@ -39,7 +39,7 @@ class GeminiBase(BaseModelTool):
         stop=stop_after_attempt(3),
         retry=retry_if_exception_type(errors.ServerError),
         before_sleep=lambda retry_state: Messenger.info(
-            f"⏳ Error de servidor en Gemini. Reintentando en 30s... "
+            f"Error de servidor en Gemini. Reintentando en 30s... "
             f"(Intento {retry_state.attempt_number})"
         ),
         reraise=True,

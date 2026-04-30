@@ -56,7 +56,7 @@ class GeminiImageGenerator(GeminiBase):
         )
 
         if not response or not response.parts:
-            raise RuntimeError("❌ Gemini Image no devolvió partes")
+            raise RuntimeError("Gemini Image no devolvio partes")
 
         self._extract_usage(response, self.image_model)
         image = self._extract_image(response)
@@ -116,5 +116,5 @@ class GeminiImageGenerator(GeminiBase):
                 break
 
         if image is None:
-            raise RuntimeError("❌ No se encontró imagen en la respuesta de Gemini")
+            raise RuntimeError("No se encontro imagen en la respuesta de Gemini")
         return image
